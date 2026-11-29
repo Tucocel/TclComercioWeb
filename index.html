@@ -28,14 +28,14 @@
     <meta property="og:site_name" content="Catálogo Digital & Pedidos en Línea">
     <meta property="og:title" content="🛍️ Catálogo Digital & Pedidos en Línea | Vitrina Interactiva">
     <meta property="og:description" content="📦 Explora nuestro catálogo actualizado, revisa disponibilidad al instante y envía tu pedido directo por WhatsApp.">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1200&q=80">
-    <meta property="og:image:secure_url" content="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1200&q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=1200&q=80">
+    <meta property="og:image:secure_url" content="https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=1200&q=80">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="🛍️ Catálogo Digital & Pedidos en Línea | Vitrina Interactiva">
     <meta name="twitter:description" content="📦 Explora nuestro catálogo actualizado, revisa disponibilidad al instante y envía tu pedido directo por WhatsApp.">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1200&q=80">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=1200&q=80">
 
     <!-- TAILWIND CSS & FONT-AWESOME -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1037,31 +1037,23 @@
                     </div>
                 </div>
 
-                <!-- LOGOTIPO DEL COMERCIO EN VITRINA (ENCAJONADO & LIGERO <100 KB PARA FIREBASE) -->
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
+                <!-- RESEÑA CORTA DEL COMERCIO (MÁX. 160 CARACTERES PARA VITRINA Y WHATSAPP) -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[9.5px] font-black uppercase text-slate-700 tracking-wide flex items-center gap-1">
-                            <i class="fa-solid fa-image text-blue-600"></i> Logotipo del Comercio en Vitrina
+                            <i class="fa-solid fa-align-left text-blue-600"></i> Reseña Corta del Comercio
                         </span>
-                        <span class="text-[8.5px] font-mono text-slate-500">Opcional • Auto &lt;100 KB</span>
+                        <span id="lbl-panel-resena-count" class="text-[8.5px] font-mono text-slate-500">0 / 160 caracteres</span>
                     </div>
                     <div class="flex items-center justify-between gap-2.5">
-                        <div id="panel-logo-preview-box" class="w-12 h-12 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden text-blue-600 shrink-0 shadow-2xs">
-                            <i class="fa-solid fa-shop text-lg"></i>
+                        <div class="min-w-0 flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
+                            <p id="lbl-panel-resena-preview" class="text-[10.5px] text-slate-500 font-medium leading-snug line-clamp-2 break-words">
+                                Sin reseña aún. Toca editar para describir brevemente qué ofrece tu negocio.
+                            </p>
                         </div>
-                        <div class="min-w-0 flex-1">
-                            <strong id="lbl-panel-logo-estado" class="text-[10px] font-black text-slate-800 block truncate">Ícono estándar activo</strong>
-                            <span class="text-[8.5px] font-mono text-slate-500 block leading-tight">Se encajona en tu vitrina y al compartir</span>
-                        </div>
-                        <input type="file" id="input-logo-comercio-panel" accept="image/*" class="hidden" onchange="window.procesarLogoComercioPanel(this)">
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="document.getElementById('input-logo-comercio-panel').click()" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase shadow-2xs active:scale-95 transition-all">
-                                Subir / Cambiar
-                            </button>
-                            <button type="button" id="btn-quitar-logo-panel" onclick="window.quitarLogoComercioPanel()" class="hidden bg-white hover:bg-red-50 text-red-600 border border-red-200 px-2 py-1.5 rounded-xl text-[9.5px] font-black uppercase transition-all">
-                                Quitar
-                            </button>
-                        </div>
+                        <button type="button" onclick="window.abrirModalResenaComercio()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-xl text-[9.5px] font-black uppercase shadow-2xs active:scale-95 transition-all shrink-0 flex items-center gap-1">
+                            <i class="fa-solid fa-pen"></i> <span>Editar</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1411,12 +1403,13 @@
         <header class="bg-white border-b border-slate-200 p-3 sm:p-4 sticky top-0 z-30 shadow-sm w-full no-print">
             <div class="max-w-5xl mx-auto flex justify-between items-center gap-3 w-full">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div id="vitrina-logo-header-box" class="w-12 h-12 sm:w-13 sm:h-13 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black shadow-sm shrink-0 overflow-hidden">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black shadow-sm shrink-0">
                         <i class="fa-solid fa-shop"></i>
                     </div>
                     <div class="min-w-0 flex-1">
                         <h1 id="header-shop-title" class="font-black text-sm sm:text-lg text-slate-900 uppercase tracking-tight truncate">COMERCIO EJEMPLO C.A.</h1>
                         <p id="header-shop-sub" class="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">Ciudad — Estado | WhatsApp: 04XX-0000000</p>
+                        <p id="header-shop-resena" class="hidden text-[10px] sm:text-[11px] text-blue-700 font-semibold leading-snug line-clamp-2 mt-0.5"></p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -2099,35 +2092,6 @@
                             <label class="text-[9px] text-blue-300 uppercase ml-1 block mb-1 font-bold">Plan de Suscripción Asignado (Automático)</label>
                             <input type="text" id="cli-input-plan-display" readonly value="Plan 6 Meses — Corporativo (180 Días)" style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; opacity: 1 !important;" class="w-full border px-4 py-3 rounded-xl font-mono font-black text-white bg-slate-900 border-blue-500/50 shadow-inner">
                             <input type="hidden" id="cli-input-plan" value="180 DIAS">
-                        </div>
-                    </div>
-
-                    <!-- LOGOTIPO OPCIONAL DEL COMERCIO AL ACTIVAR CONTRATO -->
-                    <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <label class="text-[10px] text-blue-300 uppercase font-black tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-image text-blue-400"></i> Logotipo del Comercio (Si lo tienes a la mano)
-                            </label>
-                            <span class="text-[8.5px] text-amber-300 font-mono uppercase font-black bg-amber-500/15 px-2 py-0.5 rounded border border-amber-400/30">Opcional</span>
-                        </div>
-                        <input type="hidden" id="cli-input-logo-base64" value="">
-                        <input type="file" id="cli-file-logo-contrato" accept="image/*" class="hidden" onchange="window.procesarLogoComercioContrato(this)">
-                        <div class="flex items-center justify-between gap-3 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
-                            <div id="contrato-logo-preview-box" class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden text-blue-400 shrink-0">
-                                <i class="fa-solid fa-store text-lg"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <span id="lbl-contrato-logo-status" class="text-[10px] text-slate-300 font-bold block truncate">Puedes subirlo ahora o después en tu panel</span>
-                                <span class="text-[8.5px] text-slate-400 font-mono block">Compresión automática ligera (&lt;100 KB)</span>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="document.getElementById('cli-file-logo-contrato').click()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-xl text-[9.5px] font-black uppercase">
-                                    Subir Logo
-                                </button>
-                                <button type="button" id="btn-quitar-logo-contrato" onclick="window.quitarLogoComercioContrato()" class="hidden bg-slate-800 hover:bg-red-900/40 text-red-400 border border-red-500/30 px-2 py-1.5 rounded-xl text-[9.5px] font-black uppercase">
-                                    ✕
-                                </button>
-                            </div>
                         </div>
                     </div>
 
@@ -3460,6 +3424,14 @@
                 <span class="text-[8.5px] text-emerald-800/90 font-medium block leading-tight">Se enviará desde tu WhatsApp abierto directo al número que figura arriba.</span>
             </div>
 
+            <div class="text-left">
+                <button type="button" onclick="window.toggleVistaPreviaMensajeWA()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 py-1.5 px-3 rounded-xl text-[10px] font-black uppercase flex items-center justify-between transition-colors">
+                    <span><i class="fa-solid fa-eye text-blue-600 mr-1"></i> Ver Vista Previa del Mensaje</span>
+                    <i id="icon-toggle-preview-wa" class="fa-solid fa-chevron-down text-[9px]"></i>
+                </button>
+                <pre id="box-preview-mensaje-wa" class="hidden mt-1.5 bg-slate-900 text-slate-100 p-2.5 rounded-xl text-[9.5px] font-mono whitespace-pre-wrap break-words max-h-36 overflow-y-auto border border-slate-700 leading-relaxed"></pre>
+            </div>
+
             <div class="space-y-2 pt-0.5">
                 <button type="button" onclick="window.ejecutarDespachoCanalWA('WEB')" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 px-4 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all">
                     <i class="fa-solid fa-globe text-base"></i>
@@ -3964,8 +3936,8 @@
                         if (typeof window.actualizarBadgeVisitasPanelCliente === 'function') {
                             window.actualizarBadgeVisitasPanelCliente();
                         }
-                        if (typeof window.actualizarVisualLogoComercio === 'function') {
-                            window.actualizarVisualLogoComercio();
+                        if (typeof window.actualizarVisualResenaComercio === 'function') {
+                            window.actualizarVisualResenaComercio();
                         }
                         if (!window.esMasterLogueado) {
                             const vigLive = window.comprobarVigenciaComercio(window.clienteActivoSesion);
@@ -4502,115 +4474,90 @@ Ingrese monto abonado ($ USD):`, saldoActual.toFixed(2))) || 0;
             }
         };
 
-        window.actualizarVisualLogoComercio = function() {
-            const logo = (window.clienteActivoSesion && window.clienteActivoSesion.logoComercio) ? window.clienteActivoSesion.logoComercio : '';
-            // 1. Panel preview box
-            const boxPanel = document.getElementById('panel-logo-preview-box');
-            const lblEstado = document.getElementById('lbl-panel-logo-estado');
-            const btnQuitar = document.getElementById('btn-quitar-logo-panel');
-            if (boxPanel) {
-                if (logo) {
-                    boxPanel.className = "w-12 h-12 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden p-1 shrink-0 shadow-2xs";
-                    boxPanel.innerHTML = `<img src="${logo}" alt="Logo" class="w-full h-full object-contain">`;
+        window.actualizarVisualResenaComercio = function() {
+            const resena = (window.clienteActivoSesion && window.clienteActivoSesion.resenaComercio)
+                ? String(window.clienteActivoSesion.resenaComercio).trim().slice(0, 160)
+                : '';
+
+            const lblPreview = document.getElementById('lbl-panel-resena-preview');
+            const lblCount = document.getElementById('lbl-panel-resena-count');
+            if (lblPreview) {
+                if (resena) {
+                    lblPreview.innerText = resena;
+                    lblPreview.className = "text-[10.5px] text-slate-800 font-semibold leading-snug line-clamp-2 break-words";
                 } else {
-                    boxPanel.className = "w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs";
-                    boxPanel.innerHTML = `<i class="fa-solid fa-shop text-lg"></i>`;
+                    lblPreview.innerText = "Sin reseña aún. Toca editar para describir brevemente qué ofrece tu negocio.";
+                    lblPreview.className = "text-[10.5px] text-slate-500 font-medium leading-snug line-clamp-2 break-words";
                 }
             }
-            if (lblEstado) lblEstado.innerText = logo ? 'Logo activo (HD ligero <100 KB)' : 'Ícono estándar activo';
-            if (btnQuitar) {
-                if (logo) btnQuitar.classList.remove('hidden');
-                else btnQuitar.classList.add('hidden');
-            }
+            if (lblCount) lblCount.innerText = `${resena.length} / 160 caracteres`;
 
-            // 2. Vitrina header encased logo box
-            const boxVitrina = document.getElementById('vitrina-logo-header-box');
-            if (boxVitrina) {
-                if (logo) {
-                    boxVitrina.className = "w-12 h-12 sm:w-13 sm:h-13 bg-white border border-slate-200 rounded-2xl flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden";
-                    boxVitrina.innerHTML = `<img src="${logo}" alt="Logo Comercio" class="w-full h-full object-contain">`;
+            const elVitrinaResena = document.getElementById('header-shop-resena');
+            if (elVitrinaResena) {
+                if (resena) {
+                    elVitrinaResena.innerText = resena;
+                    elVitrinaResena.classList.remove('hidden');
                 } else {
-                    boxVitrina.className = "w-12 h-12 sm:w-13 sm:h-13 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black shadow-sm shrink-0 overflow-hidden";
-                    boxVitrina.innerHTML = `<i class="fa-solid fa-shop"></i>`;
+                    elVitrinaResena.innerText = '';
+                    elVitrinaResena.classList.add('hidden');
                 }
             }
         };
 
-        window.procesarLogoComercioPanel = async function(input) {
-            if (!input || !input.files || !input.files[0]) return;
-            if (!window.clienteActivoSesion) return;
-            try {
-                const { base64, pesoKB } = await window.comprimirImagenAdaptativa(input.files[0], 420, 95 * 1024);
-                window.clienteActivoSesion.logoComercio = base64;
-                window.guardarClientesEnStorage();
-                window.actualizarVisualLogoComercio();
-
-                const docId = (window.clienteActivoSesion.id || window.clienteActivoSesion.slug || window.clienteActivoSesion.user || '').toLowerCase().trim();
-                if (window.dbNube && docId) {
-                    await window.dbNube.collection('comercios_saas').doc(docId).set({
-                        logoComercio: base64,
-                        logoActualizadoMs: Date.now()
-                    }, { merge: true });
-                }
-                alert(`✅ Logotipo actualizado y optimizado (${pesoKB} KB). Ya se muestra encajonado en tu vitrina web.`);
-            } catch (e) {
-                alert("⚠️ No se pudo procesar el logotipo. Intente con otra imagen.");
-            } finally {
-                input.value = '';
-            }
+        window.abrirModalResenaComercio = function() {
+            const resena = (window.clienteActivoSesion && window.clienteActivoSesion.resenaComercio)
+                ? String(window.clienteActivoSesion.resenaComercio).trim().slice(0, 160)
+                : '';
+            const ta = document.getElementById('textarea-resena-comercio');
+            if (ta) ta.value = resena;
+            window.actualizarContadorResenaComercio();
+            const modal = document.getElementById('modal-editor-resena-comercio');
+            if (modal) modal.classList.remove('hidden');
+            setTimeout(() => { if (ta) ta.focus(); }, 60);
         };
 
-        window.quitarLogoComercioPanel = async function() {
+        window.actualizarContadorResenaComercio = function() {
+            const ta = document.getElementById('textarea-resena-comercio');
+            const lbl = document.getElementById('lbl-contador-resena-modal');
+            if (!ta) return;
+            if (ta.value.length > 160) ta.value = ta.value.slice(0, 160);
+            if (lbl) lbl.innerText = `${ta.value.length} / 160 caracteres`;
+        };
+
+        window.limpiarTextareaResenaComercio = function() {
+            const ta = document.getElementById('textarea-resena-comercio');
+            if (ta) {
+                ta.value = '';
+                ta.focus();
+            }
+            window.actualizarContadorResenaComercio();
+        };
+
+        window.guardarResenaComercio = async function() {
             if (!window.clienteActivoSesion) return;
-            if (!confirm("¿Desea quitar el logotipo personalizado y volver al ícono estándar?")) return;
-            window.clienteActivoSesion.logoComercio = '';
+            const ta = document.getElementById('textarea-resena-comercio');
+            const textoLimpio = (ta ? ta.value : '').replace(/\s+/g, ' ').trim().slice(0, 160);
+            window.clienteActivoSesion.resenaComercio = textoLimpio;
             window.guardarClientesEnStorage();
-            window.actualizarVisualLogoComercio();
+            window.actualizarVisualResenaComercio();
+
             const docId = (window.clienteActivoSesion.id || window.clienteActivoSesion.slug || window.clienteActivoSesion.user || '').toLowerCase().trim();
             if (window.dbNube && docId) {
                 try {
                     await window.dbNube.collection('comercios_saas').doc(docId).set({
-                        logoComercio: '',
-                        logoActualizadoMs: Date.now()
+                        resenaComercio: textoLimpio,
+                        resenaActualizadaMs: Date.now()
                     }, { merge: true });
-                } catch (e) {}
-            }
-        };
-
-        window.procesarLogoComercioContrato = async function(input) {
-            if (!input || !input.files || !input.files[0]) return;
-            try {
-                const { base64, pesoKB } = await window.comprimirImagenAdaptativa(input.files[0], 420, 95 * 1024);
-                const hid = document.getElementById('cli-input-logo-base64');
-                const box = document.getElementById('contrato-logo-preview-box');
-                const lbl = document.getElementById('lbl-contrato-logo-status');
-                const btnQ = document.getElementById('btn-quitar-logo-contrato');
-                if (hid) hid.value = base64;
-                if (box) {
-                    box.className = "w-12 h-12 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden p-1 shrink-0";
-                    box.innerHTML = `<img src="${base64}" alt="Logo" class="w-full h-full object-contain">`;
+                } catch (e) {
+                    console.warn("Aviso guardado reseña comercio nube:", e);
                 }
-                if (lbl) lbl.innerText = `✓ Logo listo (${pesoKB} KB)`;
-                if (btnQ) btnQ.classList.remove('hidden');
-            } catch (e) {
-                alert("⚠️ No se pudo cargar el logotipo. Intente con otra imagen.");
-            } finally {
-                input.value = '';
             }
-        };
 
-        window.quitarLogoComercioContrato = function() {
-            const hid = document.getElementById('cli-input-logo-base64');
-            const box = document.getElementById('contrato-logo-preview-box');
-            const lbl = document.getElementById('lbl-contrato-logo-status');
-            const btnQ = document.getElementById('btn-quitar-logo-contrato');
-            if (hid) hid.value = '';
-            if (box) {
-                box.className = "w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden text-blue-400 shrink-0";
-                box.innerHTML = `<i class="fa-solid fa-store text-lg"></i>`;
-            }
-            if (lbl) lbl.innerText = "Puedes subirlo ahora o después en tu panel";
-            if (btnQ) btnQ.classList.add('hidden');
+            const modal = document.getElementById('modal-editor-resena-comercio');
+            if (modal) modal.classList.add('hidden');
+            alert(textoLimpio
+                ? "✅ Reseña corta guardada y sincronizada en tu vitrina."
+                : "✅ Reseña eliminada de tu vitrina.");
         };
 
         window.sincronizarCheckboxesMonedasVitrina = function() {
@@ -6291,8 +6238,8 @@ Tu nueva clave de acceso es: ${nuevaClave}`);
             if (typeof window.sincronizarCheckboxesMonedasVitrina === 'function') {
                 window.sincronizarCheckboxesMonedasVitrina();
             }
-            if (typeof window.actualizarVisualLogoComercio === 'function') {
-                window.actualizarVisualLogoComercio();
+            if (typeof window.actualizarVisualResenaComercio === 'function') {
+                window.actualizarVisualResenaComercio();
             }
             window.tclSafeSetItem('tcl_dispositivo_interno_no_contar', '1');
             window.activarVistaPrincipal('vista-panel-cliente-privado');
@@ -8273,11 +8220,31 @@ Esta acción no devuelve stock.`)) {
             const inpDest = document.getElementById('input-wa-destino-confirm');
             if (inpDest) inpDest.value = telRaw;
 
+            const boxPrev = document.getElementById('box-preview-mensaje-wa');
+            if (boxPrev) {
+                boxPrev.textContent = window.mensajeWAPendiente;
+                boxPrev.classList.add('hidden');
+            }
+            const iconPrev = document.getElementById('icon-toggle-preview-wa');
+            if (iconPrev) iconPrev.className = 'fa-solid fa-chevron-down text-[9px]';
+
             const modalSel = document.getElementById('modal-selector-canal-wa');
             if (modalSel) {
                 modalSel.classList.remove('hidden');
             } else {
                 window.ejecutarDespachoCanalWA('WEB');
+            }
+        };
+
+        window.toggleVistaPreviaMensajeWA = function() {
+            const box = document.getElementById('box-preview-mensaje-wa');
+            const icon = document.getElementById('icon-toggle-preview-wa');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            if (icon) {
+                icon.className = box.classList.contains('hidden')
+                    ? 'fa-solid fa-chevron-down text-[9px]'
+                    : 'fa-solid fa-chevron-up text-[9px]';
             }
         };
 
@@ -8372,7 +8339,13 @@ Esta acción no devuelve stock.`)) {
             }
         };
 
-        window.enviarNotificacionAccionWA = function(tipo) {
+        window.enviarNotificacionAccionWA = async function(tipo) {
+            if (typeof window.guardarNuevoComercioEntornoSaaS === 'function') {
+                try {
+                    const okSave = await window.guardarNuevoComercioEntornoSaaS(true);
+                    if (okSave === false) return;
+                } catch (eAuto) {}
+            }
             const nombre = (document.getElementById('saas-input-nombre').value || "COMERCIO EJEMPLO C.A.").trim().toUpperCase();
             const responsable = (document.getElementById('saas-input-responsable').value || "").trim();
             const user = (document.getElementById('saas-input-user').value || "comercio").trim().toLowerCase();
@@ -8411,9 +8384,10 @@ Esta acción no devuelve stock.`)) {
                            `• Todos los productos e inventario que registre durante su prueba quedarán resguardados en la nube para cuando decida activar su plan formal.\n` +
                            `• Mantenga sus credenciales en absoluta confidencialidad.\n\n` +
                            `━━━━━━━━━━━━━━━━━━━━━━\n` +
-                           `*TCL Sistema Comercio Web*\n` +
-                           `Respaldado por *TUCOCEL C.A. & PublionlineMK*\n` +
-                           `📞 Soporte y Contrataciones: 0424-7357549`;
+                           `🚀 *TCL Sistema Master*\n` +
+                           `Desarrollado por *TUCOCEL C.A.* • RIF: J-31378837-6\n` +
+                           `Agencia de Publicidad *@PublionlineMK*\n` +
+                           `📞 Soporte Oficial: 0424-7357549`;
                 } else {
                     text = `✅ *ACTIVACIÓN OFICIAL DE SERVICIO — TCL COMERCIO WEB*\n` +
                            `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
@@ -8433,9 +8407,10 @@ Esta acción no devuelve stock.`)) {
                            `• Por su seguridad, no comparta estas credenciales con terceros.\n` +
                            `• Guarde este enlace en sus favoritos o instale la App directa desde su panel.\n\n` +
                            `━━━━━━━━━━━━━━━━━━━━━━\n` +
-                           `*TCL Sistema Comercio Web*\n` +
-                           `Respaldado por *TUCOCEL C.A. & PublionlineMK*\n` +
-                           `📞 Soporte Técnico Oficial: 0424-7357549`;
+                           `🚀 *TCL Sistema Master*\n` +
+                           `Desarrollado por *TUCOCEL C.A.* • RIF: J-31378837-6\n` +
+                           `Agencia de Publicidad *@PublionlineMK*\n` +
+                           `📞 Soporte Oficial: 0424-7357549`;
                 }
             } else {
                 const detalleRenov = esDemo
@@ -8454,14 +8429,15 @@ Esta acción no devuelve stock.`)) {
                        `👤 *Usuario:* ${user}\n\n` +
                        `Gracias por seguir confiando en nuestra plataforma.\n\n` +
                        `━━━━━━━━━━━━━━━━━━━━━━\n` +
-                       `*TCL Sistema Comercio Web*\n` +
-                       `Respaldado por *TUCOCEL C.A. & PublionlineMK*\n` +
-                       `📞 Soporte Técnico Oficial: 0424-7357549`;
+                       `🚀 *TCL Sistema Master*\n` +
+                       `Desarrollado por *TUCOCEL C.A.* • RIF: J-31378837-6\n` +
+                       `Agencia de Publicidad *@PublionlineMK*\n` +
+                       `📞 Soporte Oficial: 0424-7357549`;
             }
             window.despacharWhatsApp(wa, text);
         };
 
-        window.guardarNuevoComercioEntornoSaaS = async function() {
+        window.guardarNuevoComercioEntornoSaaS = async function(silencioso = false) {
             let idEdit = document.getElementById('saas-editing-id').value;
             const nombre = document.getElementById('saas-input-nombre').value.trim();
             const responsable = document.getElementById('saas-input-responsable').value.trim();
@@ -8471,8 +8447,8 @@ Esta acción no devuelve stock.`)) {
             const dias = window.diasSuscripcionSeleccionados || 180;
 
             if (!nombre || !user || !pass) { 
-                alert("⚠️ Complete Nombre Comercial, Usuario y Clave."); 
-                return; 
+                if (!silencioso) alert("⚠️ Complete Nombre Comercial, Usuario y Clave."); 
+                return false; 
             }
 
             const duplicado = (window.dbClientesSaaS || []).find(c => c.user && c.user.toLowerCase() === user && c.id !== idEdit);
@@ -8558,11 +8534,14 @@ Esta acción no devuelve stock.`)) {
             document.getElementById('saas-link-generado').value = `https://tucocel.github.io/tclcomercioweb/?comercio=${user}`;
             const dVencObj = new Date(clienteGuardado.fechaVencimientoMs);
             const fVencTxt = `${dVencObj.getDate().toString().padStart(2,'0')}/${(dVencObj.getMonth()+1).toString().padStart(2,'0')}/${dVencObj.getFullYear()}`;
-            if (clienteGuardado.ultimaRenovacionMs) {
-                alert(`✅ ¡Renovación / Actualización guardada en la nube!\n\nComercio: ${nombre}\nEstado: ACTIVO (${clienteGuardado.dias} días)\nVálido hasta: ${fVencTxt}\n\nYa puedes presionar "ENVIAR RENOVACIÓN" para notificar al cliente por WhatsApp.`);
-            } else {
-                alert(`✨ El nuevo comercio ha sido creado con éxito.\n\nVigencia: ${clienteGuardado.dias} días (hasta ${fVencTxt}).\nSu sistema ha sido inicializado en CERO productos.\n\nPuede presionar ahora 'ENVIAR ACTIVACIÓN' para enviarle las credenciales por WhatsApp.`);
+            if (!silencioso) {
+                if (clienteGuardado.ultimaRenovacionMs) {
+                    alert(`✅ ¡Renovación / Actualización guardada en la nube!\n\nComercio: ${nombre}\nEstado: ACTIVO (${clienteGuardado.dias} días)\nVálido hasta: ${fVencTxt}\n\nYa puedes presionar "ENVIAR RENOVACIÓN" para notificar al cliente por WhatsApp.`);
+                } else {
+                    alert(`✨ El nuevo comercio ha sido creado con éxito.\n\nVigencia: ${clienteGuardado.dias} días (hasta ${fVencTxt}).\nSu sistema ha sido inicializado en CERO productos.\n\nPuede presionar ahora 'ENVIAR ACTIVACIÓN' para enviarle las credenciales por WhatsApp.`);
+                }
             }
+            return true;
         };
 
         window.eliminarPerfilComercioSaas = async function() {
@@ -9141,10 +9120,9 @@ Las conversiones a Pesos (COP) y Bolívares (Bs) se sincronizaron con la tasa de
                 return;
             }
 
-            const logoBase64 = (document.getElementById('cli-input-logo-base64') ? document.getElementById('cli-input-logo-base64').value.trim() : '');
             // Almacenar temporalmente los datos validados
             window.datosContratoPendienteActivacion = {
-                nombre, rif, tlf, dir, user, planDisplay, firmaNombre, firmaCedula, logoBase64
+                nombre, rif, tlf, dir, user, planDisplay, firmaNombre, firmaCedula
             };
 
             // Abrir ventana flotante que invita a descargar la aplicación primero
@@ -9158,7 +9136,7 @@ Las conversiones a Pesos (COP) y Bolívares (Bs) se sincronizaron con la tasa de
 
         window.confirmarActivacionFinalYDespacharWA = async function() {
             if (!window.datosContratoPendienteActivacion) return;
-            const { nombre, rif, tlf, dir, user, planDisplay, firmaNombre, firmaCedula, logoBase64 } = window.datosContratoPendienteActivacion;
+            const { nombre, rif, tlf, dir, user, planDisplay, firmaNombre, firmaCedula } = window.datosContratoPendienteActivacion;
             const slugLimpio = (user || '').toLowerCase().trim();
 
             // Mostrar estado de guardado en la nube antes de saltar a WhatsApp
@@ -9186,7 +9164,6 @@ Las conversiones a Pesos (COP) y Bolívares (Bs) se sincronizaron con la tasa de
                     firmaCedulaKYC: firmaCedula,
                     wa: tlf,
                     direccionKYC: dir,
-                    logoComercio: logoBase64 || baseSesion.logoComercio || '',
                     fechaFirmaContrato: fechaFirmaStr,
                     kycActualizadoMs: Date.now()
                 };
@@ -10145,8 +10122,8 @@ $${(item.precioUSD * item.cant).toFixed(2)} USD
                     const waTxt = window.clienteActivoSesion.wa || '';
                     hSub.innerText = waTxt ? `${dirTxt} | WhatsApp: ${waTxt}` : dirTxt;
                 }
-                if (typeof window.actualizarVisualLogoComercio === 'function') {
-                    window.actualizarVisualLogoComercio();
+                if (typeof window.actualizarVisualResenaComercio === 'function') {
+                    window.actualizarVisualResenaComercio();
                 }
             }
             const grid = document.getElementById('grid-productos-tienda');
@@ -13536,40 +13513,27 @@ window.abrirModalReporteZ = function() {
         // -------------------------------------------------------------
         // CÁPSULA VERDE: COMPARTIR CATÁLOGO EN WHATSAPP
         // -------------------------------------------------------------
-        window.compartirCatalogoWhatsApp = async function() {
+        window.compartirCatalogoWhatsApp = function() {
             const nombreNegocio = (window.clienteActivoSesion && window.clienteActivoSesion.nombre ? window.clienteActivoSesion.nombre : 'NUESTRA TIENDA').toUpperCase();
-            const slug = window.clienteActivoSesion ? (window.clienteActivoSesion.slug || window.clienteActivoSesion.user || 'comercio') : 'demo';
+            const resena = (window.clienteActivoSesion && window.clienteActivoSesion.resenaComercio)
+                ? String(window.clienteActivoSesion.resenaComercio).trim().slice(0, 160)
+                : '';
+            const slugRaw = window.clienteActivoSesion ? (window.clienteActivoSesion.slug || window.clienteActivoSesion.user || 'comercio') : 'demo';
+            const slug = String(slugRaw).toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
             const urlCatalogo = `https://tucocel.github.io/tclcomercioweb/?comercio=${slug}`;
-            const logoDataUrl = (window.clienteActivoSesion && window.clienteActivoSesion.logoComercio) ? window.clienteActivoSesion.logoComercio : '';
 
-            let texto = `🛍️ *¡VISITA NUESTRA VITRINA DIGITAL EN LÍNEA!* ✨\n`;
-            texto += `🏪 *${nombreNegocio}*\n\n`;
-            texto += `📦 Explora nuestro catálogo actualizado, consulta precios al instante y arma tu pedido en segundos:\n\n`;
-            texto += `👉 *Entra aquí a nuestra tienda web:*\n${urlCatalogo}\n\n`;
+            let texto = `🏪 *${nombreNegocio}* ✨\n`;
+            if (resena) {
+                texto += `_${resena}_\n`;
+            }
+            texto += `\n📦 Consulta nuestros productos disponibles, precios actualizados al instante y arma tu pedido en segundos:\n\n`;
+            texto += `👉 *Entra aquí a nuestra vitrina:*\n${urlCatalogo}\n\n`;
             texto += `🚚 *Entregas a domicilio y retiros en tienda.*\n`;
-            texto += `💬 ¡Haz tu pedido directo por WhatsApp y te atendemos de inmediato! 🚀\n`;
+            texto += `💬 ¡Envía tu pedido directo por WhatsApp y te atenderemos de inmediato! 🚀\n`;
             texto += `━━━━━━━━━━━━━━━━━━━━━━\n`;
             texto += `🚀 *TCL Sistema Master*\n`;
             texto += `Desarrollado por *TUCOCEL C.A.* • RIF: J-31378837-6\n`;
             texto += `Agencia de Publicidad *@PublionlineMK*`;
-
-            if (logoDataUrl && navigator.share && navigator.canShare) {
-                try {
-                    const resp = await fetch(logoDataUrl);
-                    const blob = await resp.blob();
-                    const fileLogo = new File([blob], `${slug}_catalogo.jpg`, { type: blob.type || 'image/jpeg' });
-                    if (navigator.canShare({ files: [fileLogo] })) {
-                        await navigator.share({
-                            title: `${nombreNegocio} — Catálogo Digital`,
-                            text: texto,
-                            files: [fileLogo]
-                        });
-                        return;
-                    }
-                } catch (errShare) {
-                    if (errShare && errShare.name === 'AbortError') return;
-                }
-            }
 
             window.despacharWhatsApp('', texto);
         };
@@ -14144,7 +14108,7 @@ _Un respaldo de TUCOCEL C.A. & @PublionlineMK_`;
         // -------------------------------------------------------------
         // INICIALIZACIÓN AUTOMÁTICA DEL SISTEMA Y ENRUTADOR DE URL
         // -------------------------------------------------------------
-        window.TCL_APP_BUILD_ID = 'v2026.11.28.2';
+        window.TCL_APP_BUILD_ID = 'v2026.11.29.2';
 
         window.hayTrabajoEnCursoSinGuardar = function() {
             if (Array.isArray(window.carritoPOS) && window.carritoPOS.length > 0) return true;
@@ -19679,6 +19643,50 @@ ${alertasStock.join('\n')}`);
             <button type="button" onclick="window.cerrarModalMembresiaYaActivada()" class="btn-brand w-full py-3.5 text-xs shadow-md">
                 Ir a Iniciar Sesión 🔒
             </button>
+        </div>
+    </div>
+
+    <!-- MODAL AMPLIO PARA REDACTAR RESEÑA CORTA DEL COMERCIO (MÁX. 160 CARACTERES) -->
+    <div id="modal-editor-resena-comercio" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[290] p-3 sm:p-4 flex items-center justify-center hidden no-print">
+        <div class="bg-white border border-slate-200 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+            <div class="bg-slate-900 px-5 py-4 text-white flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-align-left text-amber-400 text-sm"></i>
+                    <div>
+                        <h3 class="font-black text-xs sm:text-sm uppercase tracking-wider">Reseña Corta de tu Comercio</h3>
+                        <p class="text-[10px] text-slate-300 font-medium">Describe qué ofrece tu tienda (máx. 160 caracteres)</p>
+                    </div>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-editor-resena-comercio').classList.add('hidden')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3 text-xs font-bold text-slate-800">
+                <p class="text-[11px] text-slate-600 font-medium leading-relaxed">
+                    Escribe una descripción breve y llamativa de lo que vendes. Aparecerá en tu vitrina web y acompañará tu enlace cuando lo compartas en WhatsApp.
+                </p>
+
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label for="textarea-resena-comercio" class="text-[10px] text-slate-500 uppercase font-black">Tu Reseña Comercial:</label>
+                        <span id="lbl-contador-resena-modal" class="text-[10px] font-mono font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">0 / 160 caracteres</span>
+                    </div>
+                    <textarea id="textarea-resena-comercio" rows="4" maxlength="160" oninput="window.actualizarContadorResenaComercio()" placeholder="Ej: Venta al mayor y detal de perfumes originales, calendarios personalizados, papelería y artículos publicitarios con atención inmediata..." class="input-clean text-xs sm:text-sm font-medium leading-relaxed resize-none p-3.5 bg-slate-50/60 focus:bg-white"></textarea>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="window.limpiarTextareaResenaComercio()" class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 py-3 rounded-xl uppercase text-[10.5px] font-black">
+                        Limpiar
+                    </button>
+                    <button type="button" onclick="document.getElementById('modal-editor-resena-comercio').classList.add('hidden')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-3 rounded-xl uppercase text-[10.5px] font-black">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="window.guardarResenaComercio()" class="btn-brand py-3 text-[10.5px] shadow-md">
+                        💾 Guardar
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </body>
