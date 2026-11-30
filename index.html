@@ -3924,10 +3924,16 @@
                     if (window.clienteActivoSesion) {
                         window.clienteActivoSesion = { ...window.clienteActivoSesion, ...dataPerfil };
                         if (dataPerfil.tasas && (dataPerfil.tasas.cop || dataPerfil.tasas.paridadBs)) {
-                            window.tasasConfig.cop = parseFloat(dataPerfil.tasas.cop) || window.tasasConfig.cop;
-                            window.tasasConfig.paridadBs = parseFloat(dataPerfil.tasas.paridadBs) || window.tasasConfig.paridadBs;
-                            if (typeof window.actualizarEtiquetasTasasEncabezados === 'function') {
-                                window.actualizarEtiquetasTasasEncabezados();
+                            const tsNube = Number(dataPerfil.ultimaTasaMs || dataPerfil.tasas.actualizadoMs || 0);
+                            const tsActual = Number(window.tasasConfig.actualizadoMs || 0);
+                            if (tsNube >= tsActual) {
+                                window.tasasConfig.cop = parseFloat(dataPerfil.tasas.cop) || window.tasasConfig.cop;
+                                window.tasasConfig.paridadBs = parseFloat(dataPerfil.tasas.paridadBs) || window.tasasConfig.paridadBs;
+                                if (tsNube > 0) window.tasasConfig.actualizadoMs = tsNube;
+                                window.tclSafeSetItem('tcl_tasas_globales_fijadas_2026', JSON.stringify(window.tasasConfig));
+                                if (typeof window.actualizarEtiquetasTasasEncabezados === 'function') {
+                                    window.actualizarEtiquetasTasasEncabezados();
+                                }
                             }
                         }
                         if (typeof window.actualizarContadorRegresivoPanelCliente === 'function') {
@@ -4402,25 +4408,75 @@ Ingrese monto abonado ($ USD):`, saldoActual.toFixed(2))) || 0;
             if (elBsPOS) elBsPOS.innerText = bs;
         };
 
+        window.persistirTasasComercioActivo = async function() {
+            const ahoraTs = Date.now();
+            const tasasSnap = {
+                cop: parseFloat(window.tasasConfig.cop) || 3600,
+                paridadBs: parseFloat(window.tasasConfig.paridadBs) || 3.3,
+                actualizadoMs: ahoraTs
+            };
+            window.tasasConfig.cop = tasasSnap.cop;
+            window.tasasConfig.paridadBs = tasasSnap.paridadBs;
+            window.tasasConfig.actualizadoMs = ahoraTs;
+
+            window.tclSafeSetItem('tcl_tasas_globales_fijadas_2026', JSON.stringify(tasasSnap));
+
+            if (window.clienteActivoSesion) {
+                const slug = (window.clienteActivoSesion.slug || window.clienteActivoSesion.user || 'demo').toLowerCase().trim();
+                window.tclSafeSetItem(`tcl_tenant_${slug}_tasas_2026`, JSON.stringify(tasasSnap));
+                window.clienteActivoSesion.tasas = { ...tasasSnap };
+                window.clienteActivoSesion.ultimaTasaMs = ahoraTs;
+
+                if (Array.isArray(window.dbClientesSaaS)) {
+                    window.dbClientesSaaS.forEach(c => {
+                        if (!c) return;
+                        const cSlug = (c.slug || '').toLowerCase().trim();
+                        const cUser = (c.user || '').toLowerCase().trim();
+                        if ((slug && (cSlug === slug || cUser === slug)) || (window.clienteActivoSesion.id && c.id === window.clienteActivoSesion.id)) {
+                            c.tasas = { ...tasasSnap };
+                            c.ultimaTasaMs = ahoraTs;
+                        }
+                    });
+                }
+                window.guardarClientesEnStorage();
+
+                if (window.dbNube) {
+                    try {
+                        const docKeys = new Set([
+                            window.clienteActivoSesion.id,
+                            window.clienteActivoSesion._docId,
+                            slug,
+                            (window.clienteActivoSesion.user || '').toLowerCase().trim()
+                        ].filter(Boolean));
+                        for (const dk of docKeys) {
+                            await window.dbNube.collection('comercios_saas').doc(String(dk)).set({
+                                tasas: { ...tasasSnap },
+                                ultimaTasaMs: ahoraTs
+                            }, { merge: true });
+                        }
+                        if (slug) {
+                            const snapExtra = await window.dbNube.collection('comercios_saas').where('user', '==', slug).get();
+                            if (snapExtra && !snapExtra.empty) {
+                                for (const dDoc of snapExtra.docs) {
+                                    await dDoc.ref.set({ tasas: { ...tasasSnap }, ultimaTasaMs: ahoraTs }, { merge: true });
+                                }
+                            }
+                        }
+                    } catch (eTasaCloud) {
+                        console.warn("Aviso sincronización tasa en nube:", eTasaCloud);
+                    }
+                }
+            }
+        };
+
         window.actualizarTasasGlobalesMaster = function() {
             const mtCop = document.getElementById('master-tasa-cop');
             const mtBs = document.getElementById('master-tasa-bs');
             if (mtCop) window.tasasConfig.cop = parseFloat(mtCop.value) || 3600;
             if (mtBs) window.tasasConfig.paridadBs = parseFloat(mtBs.value) || 3.3;
             
-            // Persistencia permanente
-            localStorage.setItem('tcl_tasas_globales_fijadas_2026', JSON.stringify(window.tasasConfig));
-            if (window.clienteActivoSesion) {
-                window.clienteActivoSesion.tasas = { ...window.tasasConfig };
-                window.guardarClientesEnStorage();
-                const slugTasa = (window.clienteActivoSesion.slug || window.clienteActivoSesion.user || '').toLowerCase().trim();
-                if (window.dbNube && slugTasa) {
-                    window.dbNube.collection('comercios_saas').doc(slugTasa).set({
-                        tasas: { ...window.tasasConfig },
-                        ultimaTasaMs: Date.now()
-                    }, { merge: true }).catch(() => {});
-                }
-            }
+            // Persistencia permanente en todas las llaves locales y nube
+            window.persistirTasasComercioActivo();
 
             const copCli = document.getElementById('inv-tasa-cop');
             const bsCli = document.getElementById('inv-tasa-bs');
@@ -6476,18 +6532,7 @@ Tu nueva clave de acceso es: ${nuevaClave}`);
 
             localStorage.setItem(`tcl_tenant_${slug}_tasa_fijada_fecha`, hoyStr);
             localStorage.setItem(`tcl_tenant_${slug}_base_caja_inicial_${hoyStr}`, nuevaBase.toString());
-            if (window.clienteActivoSesion) {
-                window.clienteActivoSesion.tasas = { ...window.tasasConfig };
-                window.guardarClientesEnStorage();
-                if (window.dbNube && slug) {
-                    window.dbNube.collection('comercios_saas').doc(slug).set({
-                        tasas: { ...window.tasasConfig },
-                        ultimaTasaMs: Date.now()
-                    }, { merge: true }).catch(() => {});
-                }
-            } else {
-                localStorage.setItem('tcl_tasas_globales_fijadas_2026', JSON.stringify(window.tasasConfig));
-            }
+            window.persistirTasasComercioActivo();
 
             document.getElementById('modal-fijar-tasa-dia').classList.add('hidden');
             if (typeof window.actualizarEtiquetasTasasEncabezados === 'function') {
@@ -9404,7 +9449,29 @@ Las conversiones a Pesos (COP) y Bolívares (Bs) se sincronizaron con la tasa de
                 return;
             }
 
-            // 0. Sincronizar estado de Vitrina Prendida / Apagada y Monedas Visibles
+            // 0. Restaurar Tasas del Comercio Activo (priorizando la actualización más reciente)
+            try {
+                const slugT = (window.clienteActivoSesion.slug || window.clienteActivoSesion.user || 'demo').toLowerCase().trim();
+                const rawLocalT = localStorage.getItem(`tcl_tenant_${slugT}_tasas_2026`);
+                const localT = rawLocalT ? JSON.parse(rawLocalT) : null;
+                const sesT = window.clienteActivoSesion.tasas || null;
+                let elegidaT = sesT || localT;
+                if (localT && sesT) {
+                    const tsLocal = Number(localT.actualizadoMs || 0);
+                    const tsSes = Number(sesT.actualizadoMs || window.clienteActivoSesion.ultimaTasaMs || 0);
+                    elegidaT = (tsLocal >= tsSes) ? localT : sesT;
+                }
+                if (elegidaT && (elegidaT.cop || elegidaT.paridadBs)) {
+                    window.tasasConfig.cop = parseFloat(elegidaT.cop) || window.tasasConfig.cop || 3600;
+                    window.tasasConfig.paridadBs = parseFloat(elegidaT.paridadBs) || window.tasasConfig.paridadBs || 3.3;
+                    window.tclSafeSetItem('tcl_tasas_globales_fijadas_2026', JSON.stringify(window.tasasConfig));
+                    if (typeof window.actualizarEtiquetasTasasEncabezados === 'function') {
+                        window.actualizarEtiquetasTasasEncabezados();
+                    }
+                }
+            } catch (eRestoreTasa) {}
+
+            // 0b. Sincronizar estado de Vitrina Prendida / Apagada y Monedas Visibles
             if (window.clienteActivoSesion && window.clienteActivoSesion.vitrinaPrendida !== undefined) {
                 window.vitrinaPrendida = (window.clienteActivoSesion.vitrinaPrendida !== false);
             }
@@ -14108,7 +14175,7 @@ _Un respaldo de TUCOCEL C.A. & @PublionlineMK_`;
         // -------------------------------------------------------------
         // INICIALIZACIÓN AUTOMÁTICA DEL SISTEMA Y ENRUTADOR DE URL
         // -------------------------------------------------------------
-        window.TCL_APP_BUILD_ID = 'v2026.11.29.2';
+        window.TCL_APP_BUILD_ID = 'v2026.11.29.3';
 
         window.hayTrabajoEnCursoSinGuardar = function() {
             if (Array.isArray(window.carritoPOS) && window.carritoPOS.length > 0) return true;
@@ -16239,6 +16306,11 @@ ${alertasStock.join('\n')}`);
                     </button>
                 </div>
 
+                <div id="banner-origen-presupuesto-apt" class="hidden bg-sky-50 border-2 border-sky-300 rounded-2xl p-3 text-[10.5px] text-sky-950 font-bold leading-snug flex items-center justify-between gap-2">
+                    <span id="lbl-origen-presupuesto-apt">📋 Presupuesto cargado — Confirma o ajusta el abono inicial recibido antes de guardar.</span>
+                    <button type="button" onclick="document.getElementById('banner-origen-presupuesto-apt').classList.add('hidden')" class="text-sky-700 hover:text-sky-950 font-black px-1">✕</button>
+                </div>
+
                 <div id="banner-info-apt-modo" class="bg-teal-50 border border-teal-200 rounded-2xl p-3 text-[10.5px] text-teal-950 font-medium leading-snug">
                     <i class="fa-solid fa-shield-halved text-teal-600 mr-1"></i>
                     Si eliges un <strong>producto físico</strong>, las unidades se reservan del estante disponible. Si eliges un <strong>servicio</strong>, no descuenta stock físico.
@@ -17663,7 +17735,7 @@ ${alertasStock.join('\n')}`);
                             <button type="button" onclick="window.abrirVistaPreviaApartado('${window.escapeHTML(a.id)}')" class="bg-slate-900 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">Comprobante</button>
                             ${a.estado === 'ACTIVO' ? `
                                 <button type="button" onclick="window.abrirModalAbonarApartado('${window.escapeHTML(a.id)}')" class="bg-teal-600 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">+ Abonar</button>
-                                <button type="button" onclick="window.completarYEntregarApartado('${window.escapeHTML(a.id)}')" class="bg-blue-600 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">✓ Cerrar y Emitir Nota</button>
+                                <button type="button" onclick="window.completarYEntregarApartado('${window.escapeHTML(a.id)}')" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">✓ Liquidar / Entregar</button>
                                 <button type="button" onclick="window.cancelarApartadoDevolverStock('${window.escapeHTML(a.id)}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">Cancelar</button>
                             ` : ''}
                         </div>
@@ -19524,6 +19596,124 @@ ${alertasStock.join('\n')}`);
             window.renderizarListaPresupuestosModulo();
         };
 
+        window.pasarPresupuestoAApartado = function(cotId) {
+            const cot = (window.dbCotizaciones || []).find(c => c.id === cotId);
+            if (!cot) {
+                alert("⚠️ No se encontró el presupuesto seleccionado.");
+                return;
+            }
+
+            const modPres = document.getElementById('modal-presupuestos-comercio');
+            if (modPres) modPres.classList.add('hidden');
+
+            window.obtenerApartadosLocal();
+            window.cambiarTabApartados('NUEVO');
+            window.seleccionarModoApartado('INVENTARIO');
+            document.getElementById('modal-apartados-comercio').classList.remove('hidden');
+
+            const mCot = (cot.monedaOriginal || 'USD').toUpperCase();
+            const inpCli = document.getElementById('apt-input-cliente');
+            const inpCed = document.getElementById('apt-input-cedula');
+            const inpTel = document.getElementById('apt-input-telefono');
+            const inpDias = document.getElementById('apt-input-dias');
+            const selMonAb = document.getElementById('apt-select-moneda-abono');
+            const inpAbono = document.getElementById('apt-input-abono');
+
+            if (inpCli) inpCli.value = (cot.cliente || '').toUpperCase();
+            if (inpCed) inpCed.value = (cot.cedula && cot.cedula !== 'N/A') ? cot.cedula : '';
+            if (inpTel) inpTel.value = (cot.telefono && cot.telefono !== 'N/A') ? cot.telefono : '';
+            const diasPlazo = parseInt(cot.diasValidez || 0, 10);
+            if (inpDias) inpDias.value = diasPlazo > 0 ? diasPlazo : 30;
+            if (selMonAb) selMonAb.value = mCot;
+
+            const itemsApt = [];
+            const avisosStock = [];
+            (cot.items || []).forEach(it => {
+                const esManual = !!(it.id && String(it.id).startsWith('libre_'));
+                const prodInv = !esManual ? (window.dbInventario || []).find(p => p.id === it.id) : null;
+                const esSrv = prodInv ? !!prodInv.esServicio : !!it.esServicio;
+                let cantFinal = Number(it.cant || it.cantidad || 1) || 1;
+
+                if (prodInv && !esSrv) {
+                    const disp = Number(prodInv.stock) || 0;
+                    if (disp <= 0) {
+                        avisosStock.push(`• ${it.nombre}: sin stock físico en este momento (pasado como reserva).`);
+                    } else if (cantFinal > disp) {
+                        avisosStock.push(`• ${it.nombre}: ajustado a ${disp} disponibles en estante.`);
+                        cantFinal = disp;
+                    }
+                }
+
+                const monIt = (it.monedaOriginal || mCot || 'USD').toUpperCase();
+                const uUSD = Number(it.precioUSD) || 0;
+                const baseUSD = Number(it.precioBaseUSD || uUSD) || uUSD;
+                const uOrig = (it.precioOriginal !== undefined && it.precioOriginal !== null)
+                    ? Number(it.precioOriginal)
+                    : (monIt === 'COP' ? Math.round(window.calcularPesosDesdeUSD(uUSD)) : (monIt === 'BS' ? Number(window.calcularBsDesdeUSD(uUSD).toFixed(2)) : Number(uUSD.toFixed(2))));
+
+                itemsApt.push({
+                    esServicio: esSrv || esManual,
+                    esManual: esManual || !prodInv,
+                    productoId: prodInv ? prodInv.id : (it.id || ''),
+                    nombre: it.nombre || 'PRODUCTO / SERVICIO',
+                    unidad: (esSrv || esManual) ? 'Und' : (it.unidad || 'Und'),
+                    cantidad: cantFinal,
+                    precioBaseUSD: baseUSD,
+                    precioUnitUSD: uUSD,
+                    precioUnitOrig: uOrig,
+                    precioBaseOrig: uOrig,
+                    monedaOriginal: monIt
+                });
+            });
+
+            window.carritoNuevoApartado = itemsApt;
+            if (typeof window.renderizarCarritoNuevoApartado === 'function') {
+                window.renderizarCarritoNuevoApartado();
+            }
+
+            const totalOrigSum = itemsApt.reduce((acc, x) => acc + ((Number(x.precioUnitOrig) || 0) * (Number(x.cantidad) || 1)), 0);
+            const pctAnt = parseFloat(cot.anticipoPct || 0) || 0;
+            let abonoSugerido = 0;
+            if (pctAnt > 0) {
+                abonoSugerido = (cot.anticipoOriginal !== undefined && cot.anticipoOriginal !== null && Number(cot.anticipoOriginal) > 0)
+                    ? Number(cot.anticipoOriginal)
+                    : (totalOrigSum * (pctAnt / 100));
+            }
+
+            if (inpAbono) {
+                if (abonoSugerido > 0) {
+                    inpAbono.value = (mCot === 'COP')
+                        ? window.formatearMiles(Math.round(abonoSugerido))
+                        : abonoSugerido.toFixed(2).replace('.', ',');
+                } else {
+                    inpAbono.value = '0';
+                }
+            }
+
+            if (typeof window.recalcularPreviewNuevoApartado === 'function') {
+                window.recalcularPreviewNuevoApartado();
+            }
+
+            const bannerPres = document.getElementById('banner-origen-presupuesto-apt');
+            const lblPres = document.getElementById('lbl-origen-presupuesto-apt');
+            if (bannerPres && lblPres) {
+                const extraAnt = pctAnt > 0 ? ` (Anticipo ${pctAnt}% pre-cargado)` : '';
+                lblPres.innerText = `📋 Presupuesto ${cot.numero || ''} cargado${extraAnt} — Confirma o modifica el abono inicial recibido y guarda el apartado.`;
+                bannerPres.classList.remove('hidden');
+            }
+
+            if (avisosStock.length > 0) {
+                alert(`📋 Presupuesto ${cot.numero || ''} cargado en Apartados con notas de inventario:\n\n${avisosStock.join('\n')}`);
+            }
+
+            setTimeout(() => {
+                if (inpAbono) {
+                    inpAbono.focus();
+                    inpAbono.select();
+                }
+            }, 80);
+        };
+
         window.renderizarListaPresupuestosModulo = function() {
             const box = document.getElementById('contenedor-lista-presupuestos-modulo');
             const bTab = document.getElementById('badge-tab-pres-guardados');
@@ -19575,6 +19765,7 @@ ${alertasStock.join('\n')}`);
                         <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
                             <button type="button" onclick="window.enviarPresupuestoWhatsApp('${window.escapeHTML(c.id)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
                             <button type="button" onclick="window.abrirVistaPreviaCotizacion('${window.escapeHTML(c.id)}')" class="bg-slate-900 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">Ver / Imprimir</button>
+                            <button type="button" onclick="window.pasarPresupuestoAApartado('${window.escapeHTML(c.id)}')" class="bg-teal-600 hover:bg-teal-500 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase flex items-center gap-1 shadow-2xs"><i class="fa-solid fa-bookmark"></i> Pasar a Apartado</button>
                             <button type="button" onclick="document.getElementById('modal-presupuestos-comercio').classList.add('hidden'); window.cargarCotizacionEnPOS('${window.escapeHTML(c.id)}');" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">Facturar (POS)</button>
                             <button type="button" onclick="window.eliminarPresupuestoGuardado('${window.escapeHTML(c.id)}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase">Eliminar</button>
                         </div>
